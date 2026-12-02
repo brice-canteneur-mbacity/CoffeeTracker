@@ -92,11 +92,16 @@ else
             }
             else
             {
-                <div class="d-flex align-center mb-3" style="gap:8px;">
-                    <span class="mud-text-secondary" style="font-size:14px;">@Loc.T("shopdetail.visits_average")</span>
-                    <StarRating Value="@_visits.Average(v => v.Rating)" ReadOnly="true" Size="Size.Small" />
-                    <span class="mud-text-secondary" style="font-size:14px;">(@_visits.Average(v => v.Rating).ToString("0.0"))</span>
-                </div>
+                var ratedVisits = _visits.Where(v => v.Rating > 0m).ToList();
+                @if (ratedVisits.Count > 0)
+                {
+                    var avg = ratedVisits.Average(v => v.Rating);
+                    <div class="d-flex align-center mb-3" style="gap:8px;">
+                        <span class="mud-text-secondary" style="font-size:14px;">@Loc.T("shopdetail.visits_average")</span>
+                        <StarRating Value="@avg" ReadOnly="true" Size="Size.Small" />
+                        <span class="mud-text-secondary" style="font-size:14px;">(@avg.ToString("0.0"))</span>
+                    </div>
+                }
                 <MudList T="CoffeeShopVisit" Class="pa-0">
                     @foreach (var v in _visits)
                     {

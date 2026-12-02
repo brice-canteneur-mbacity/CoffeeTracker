@@ -210,12 +210,16 @@ else
         else
             _topRoasterLabel = Loc.T("common.none");
 
-        if (_brews.Count > 0)
-            _avgBrewRating = _brews.Average(b => (double)b.Rating);
-        if (_visits.Count > 0)
-            _avgShopRating = _visits.Average(v => (double)v.Rating);
+        // Moyennes calculées uniquement sur les brews/visites notés (Rating > 0 — un Rating de 0
+        // est la valeur par défaut d'un brew créé mais pas encore noté).
+        var ratedBrews = _brews.Where(b => b.Rating > 0m).ToList();
+        var ratedVisits = _visits.Where(v => v.Rating > 0m).ToList();
+        if (ratedBrews.Count > 0)
+            _avgBrewRating = ratedBrews.Average(b => (double)b.Rating);
+        if (ratedVisits.Count > 0)
+            _avgShopRating = ratedVisits.Average(v => (double)v.Rating);
 
-        var byCoffee = _brews
+        var byCoffee = ratedBrews
             .GroupBy(b => b.CoffeeId)
             .Where(g => g.Count() >= 2)
             .Select(g => new { CoffeeId = g.Key, Avg = g.Average(b => (double)b.Rating), Count = g.Count() })
