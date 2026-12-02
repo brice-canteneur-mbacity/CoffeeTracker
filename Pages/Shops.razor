@@ -130,7 +130,7 @@ else
                     <div style="flex:1; min-width:0;">
                         <div class="d-flex align-start justify-space-between" style="gap:8px;">
                             <MudText Style="font-weight:600;" Class="text-truncate">@a.Shop.Name</MudText>
-                            @if (a.VisitCount > 0)
+                            @if (a.RatedVisitCount > 0)
                             {
                                 <StarRating Value="@((decimal)a.AverageRating)" ReadOnly="true" Size="Size.Small" />
                             }
@@ -203,6 +203,7 @@ else
     private record ShopAggregate(
         Shop Shop,
         int VisitCount,
+        int RatedVisitCount,
         double AverageRating,
         DateOnly? LastVisitDate,
         string? PhotoDataUrl);
@@ -235,14 +236,16 @@ else
             .Select(s =>
             {
                 var vs = visitsByShop.TryGetValue(s.Id, out var list) ? list : new List<CoffeeShopVisit>();
-                var avg = vs.Count > 0 ? vs.Average(v => (double)v.Rating) : 0;
+                // Les visites non notées (Rating = 0) ne comptent pas dans la moyenne.
+                var rated = vs.Where(v => v.Rating > 0m).ToList();
+                var avg = rated.Count > 0 ? rated.Average(v => (double)v.Rating) : 0;
                 var last = vs.Count > 0 ? vs.Max(v => v.Date) : (DateOnly?)null;
                 var photo = !string.IsNullOrEmpty(s.PhotoDataUrl)
                     ? s.PhotoDataUrl
                     : vs.OrderByDescending(v => v.Date)
                         .Select(v => v.PhotoDataUrl)
                         .FirstOrDefault(p => !string.IsNullOrEmpty(p));
-                return new ShopAggregate(s, vs.Count, avg, last, photo);
+                return new ShopAggregate(s, vs.Count, rated.Count, avg, last, photo);
             })
             // Tri : shops avec visites récentes d'abord, puis sans visite par création récente.
             .OrderByDescending(a => a.LastVisitDate ?? DateOnly.MinValue)
@@ -404,7 +407,7 @@ else
                 shopName = a.Shop.Name,
                 city = a.Shop.City,
                 visitCount = a.VisitCount,
-                rating = a.VisitCount > 0 ? Math.Round(a.AverageRating, 1) : 0d,
+                rating = a.RatedVisitCount > 0 ? Math.Round(a.AverageRating, 1) : 0d,
                 latitude = a.Shop.Latitude,
                 longitude = a.Shop.Longitude,
                 address = a.Shop.Address,

@@ -289,12 +289,14 @@ else
                            Size="Size.Small"
                            OnClick="@(() => Nav.NavigateTo($"brews/new?coffeeId={Id}"))">@Loc.T("common.add")</MudButton>
             </div>
-            @if (_brews.Count > 0)
+            @{ var ratedBrews = _brews.Where(b => b.Rating > 0m).ToList(); }
+            @if (ratedBrews.Count > 0)
             {
+                var avg = ratedBrews.Average(b => b.Rating);
                 <div class="d-flex align-center mb-3" style="gap:8px;">
                     <span class="mud-text-secondary" style="font-size:14px;">@Loc.T("coffeedetail.brews_average")</span>
-                    <StarRating Value="@_brews.Average(b => b.Rating)" ReadOnly="true" Size="Size.Small" />
-                    <span class="mud-text-secondary" style="font-size:14px;">(@_brews.Average(b => b.Rating).ToString("0.0"))</span>
+                    <StarRating Value="@avg" ReadOnly="true" Size="Size.Small" />
+                    <span class="mud-text-secondary" style="font-size:14px;">(@avg.ToString("0.0"))</span>
                 </div>
             }
             @if (_chartSeries is not null)
@@ -511,18 +513,19 @@ else
             _machinesById = machines.ToDictionary(m => m.Id, m => m);
             await LoadFamilyAsync();
 
-            if (_brews.Count >= 3)
+            // Courbe d'évolution : seulement sur les brews notés — un brew à 0 serait un trou dans la courbe.
+            var ratedOrdered = _brews.Where(b => b.Rating > 0m).OrderBy(b => b.Date).ToList();
+            if (ratedOrdered.Count >= 3)
             {
-                var ordered = _brews.OrderBy(b => b.Date).ToList();
                 _chartSeries = new List<ChartSeries<double>>
                 {
                     new()
                     {
                         Name = "Score",
-                        Data = new ChartData<double>(ordered.Select(b => (double)b.Rating).ToList())
+                        Data = new ChartData<double>(ratedOrdered.Select(b => (double)b.Rating).ToList())
                     }
                 };
-                _chartLabels = ordered
+                _chartLabels = ratedOrdered
                     .Select((_, i) => $"#{i + 1}")
                     .ToArray();
             }
